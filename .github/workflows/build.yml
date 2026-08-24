@@ -1,0 +1,33 @@
+name: build
+
+# Builds the native app on all three platforms.  Trigger manually from
+# GitHub Actions ("Run workflow") or on tag push; download the results from
+# the run's "Artifacts".
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Build app
+        run: uv run --with pyinstaller python scripts/build.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tetris-${{ matrix.os }}
+          path: dist/*
